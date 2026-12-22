@@ -54,7 +54,7 @@ Windows: accessibility tree operations are available only at window level. Simul
 
 Use cua to observe and operate native applications. cua.getCapabilities() reports which APIs are available on the current platform; its reported capabilities take precedence over the availability statements in these instructions. All methods are async. Actions report dispatch evidence, not verified completion. cua.getApp requests user consent.
 
-What an action does to the desktop: accessibility-tree operations and window-directed input sent without useSystemInput run in the background without restoring a window, taking focus, or using the system mouse or keyboard. app.show() and window.show() restore a minimized window in the background without taking focus; other windows may still cover it. app.activate() brings an application to the foreground, taking focus from the current window; this does not prompt for approval. An action with useSystemInput: true uses the system mouse or keyboard and can interrupt the user's own input.
+What an action does to the desktop: accessibility-tree operations and window-directed input sent without useSystemInput run in the background without restoring a window, taking focus, or using the system mouse or keyboard. Exceptions observed on Windows: setValue and performAction bring the target window to the foreground, and typeText delivers text to the target window without changing the foreground window. app.show() and window.show() restore a minimized window in the background without taking focus; other windows may still cover it. app.activate() brings an application to the foreground, taking focus from the current window; this does not prompt for approval. An action with useSystemInput: true uses the system mouse or keyboard and can interrupt the user's own input.
 
 useSystemInput: true is an option of mouseMove, toggleMouse, click, drag, pressKey and sendKeyEvent, available only when cua.getCapabilities() reports systemInput: true. Omitting the option or passing false uses the provider default. When approval is enabled, the first explicit system input requests permission; otherwise it executes immediately. Approval or refusal lasts until this session closes or DSH restarts. Approval does not change later calls: pass true on each system operation. Subagents cannot request system input.
 
@@ -87,8 +87,8 @@ Element ids come from an explicit getAccessibilityTree read; selecting an applic
 - listActions(elementId: string) -> string[] — list the actions an element advertises. Actions use case-sensitive Pattern.Action names, such as "Invoke.Invoke", "Toggle.Toggle", and "ExpandCollapse.Expand". Each pattern has a known set of native UI Automation operations. One pattern can expose multiple actions. Use a known operation of an advertised pattern directly; call listActions when you need to confirm the exposed operations. Query methods are not exposed through performAction.
 - getActionSchema(action: string) -> JSON Schema — query the parameter schema for an action.
 - invoke(elementId: string) -> ActionResult — invoke the element's default action; dispatched is false when it has none. The provider chooses default action for well-known patterns. invoke usually does not require activating the app and never moves the pointer. A failed operation is not retried through another pattern or simulated input.
-- performAction(elementId: string, action: string, argument?: JsonValue) -> ActionResult — perform an observed action with an optional direct JSON argument. Use the exact Pattern.Action name. Omit argument or pass null for a parameter-free operation. Pass a single parameter as its direct JSON value; pass multiple parameters as an object using their native names. Enum values use their exact names as strings. Examples: await win.performAction(id, "Value.SetValue", "hello"); await win.performAction(id, "Window.SetWindowVisualState", "Normal"); await win.performAction(id, "Transform.Resize", { width: 800, height: 600 }).
-- setValue(elementId: string, value: JsonValue) -> ActionResult — write a control value.
+- performAction(elementId: string, action: string, argument?: JsonValue) -> ActionResult — perform an observed action with an optional direct JSON argument. Use the exact Pattern.Action name. Omit argument or pass null for a parameter-free operation. Pass a single parameter as its direct JSON value; pass multiple parameters as an object using their native names. Enum values use their exact names as strings. Examples: await win.performAction(id, "Value.SetValue", "hello"); await win.performAction(id, "Window.SetWindowVisualState", "Normal"); await win.performAction(id, "Transform.Resize", { width: 800, height: 600 }). On Windows, performAction brings the target window to the foreground; invoke performs the element's default action without doing so.
+- setValue(elementId: string, value: JsonValue) -> ActionResult — write a control value. On Windows, setValue brings the target window to the foreground.
 - selectText(elementId: string, text: string, options?: { prefix?: string, suffix?: string, selectionType?: 'text' | 'cursor_before' | 'cursor_after' }) -> ActionResult — select one literal occurrence or place the cursor beside it, using adjacent context to disambiguate.
 
 ## Screenshots
@@ -100,14 +100,14 @@ Use an explicit window for pointer input. Coordinate input, including relative c
 - mouseMove(target: string | [number, number], options?: { relative?: boolean, useSystemInput?: boolean }) -> { dispatched: boolean, foregroundChanged?: boolean | null, hoverRoute: 'accessibility' | 'system-pointer' | 'window-message', systemPointerMoved: boolean } — request a mouse move to the target without pressing a button; hoverRoute and systemPointerMoved report the route used and whether the system pointer moved. There is no automatic pointer restoration.
 - toggleMouse(mouseButton: 'left' | 'right' | 'middle', direction: 'down' | 'up', options?: { useSystemInput?: boolean }) -> ActionResult — press or release the specified mouse button at the current pointer position without moving it. No coordinates are accepted. Send 'up' to release a held button immediately.
 - click(target: string | [number, number], options?: { mouseButton?: 'left' | 'right' | 'middle', clickCount?: 1 | 2, modifiers?: Modifier[], holdMs?: number, relative?: boolean, useSystemInput?: boolean }) -> ActionResult — click an element id or point, or perform a left-button double-click; holdMs controls the press duration of each press.
-- scroll(options: { x: number, y: number, deltaLinesX: number, deltaLinesY: number, relative?: boolean }) -> ActionResult — scroll at a point; deltas are integers from -10 to 10 with at least one nonzero, and positive values reveal content above or left.
+- scroll(options: { x: number, y: number, deltaLinesX: number, deltaLinesY: number, relative?: boolean }) -> ActionResult — scroll at a point; deltas are integers from -10 to 10 with at least one nonzero, and positive values reveal content above or left. On Windows, scroll needs the target window in the foreground and otherwise returns FOREGROUND_REQUIRED.
 - drag(from: [number, number], to: [number, number], options?: { mouseButton?: 'left' | 'right' | 'middle', modifiers?: Modifier[], relative?: boolean, useSystemInput?: boolean }) -> ActionResult — drag between two points of one window.
 
 A string target is an element id; coordinate targets are [x, y] and are pixels in the latest returned screenshot by default. With relative: true they are integer thousandths of the window width and height from 0 to 999, based on the current accessibility observation or screenshot. Left clicks support one or two presses; right and middle clicks support one.
 
 ## Simulated keyboard
 Available at app or window level depending on the platform.
-- typeText(text: string) -> ActionResult — Type literal text at the app's current focus. Sends text one UTF-16 code unit at a time; surrogate pairs and multi-code-point characters or sequences may not be supported, and target programs may not respond to line breaks or other control characters.
+- typeText(text: string) -> ActionResult — Type literal text at the app's current focus. Sends text one UTF-16 code unit at a time; surrogate pairs and multi-code-point characters or sequences may not be supported, and target programs may not respond to line breaks or other control characters. On Windows, the text reaches the target window's focused input even when another window is in the foreground.
 - paste(text: string, options?: { format?: 'text' | 'html' }) -> ActionResult — Write text or HTML to the system clipboard, overwriting the existing contents without restoring them, and send Ctrl+V to the target window as the paste convention.
 - pressKey(key: string, modifiers?: Modifier[], options?: { useSystemInput?: boolean }) -> ActionResult — press and release one complete keystroke. For example pressKey('Tab', ['shift']) or pressKey('+'). Key names are platform-defined strings. Pass key and modifiers separately; do not pack them into a chord string.
 - sendKeyEvent(key: string, direction: 'down' | 'up', options?: { useSystemInput?: boolean }) -> ActionResult — send one key-down or key-up event; key accepts a single key name, including a modifier.
@@ -128,8 +128,8 @@ click, drag, and pressKey are convenience operations; sendKeyEvent, mouseMove, a
 Quiet interval: before dispatch, Windows checks for a quiet interval. If input is recent, it checks again at the interval shown below and once at the deadline.
 - show() does not wait for an input gap.
 - activate() requires 1000 ms without keyboard input and waits up to 4000 ms.
-- A Windows typeText(), paste() or scroll() call requires 500 ms without desktop input and waits up to 1000 ms.
-- An action using useSystemInput: true requires 500 ms without desktop input and waits up to 1000 ms. Explicit releases skip this check.
+- A Windows typeText(), paste() or scroll() call requires 1 ms without desktop input and waits up to 1000 ms.
+- An action using useSystemInput: true requires 1 ms without desktop input and waits up to 1000 ms. Explicit releases skip this check.
 Application launch uses the activate() policy because Windows may bring the application to the foreground.
 
 ## Result states and error codes
@@ -220,7 +220,10 @@ baseline.md §3.2 的目录摘要和 §3.4 的正文全部删除。正文本身�
 
 - baseline.md §1.3 的工具描述在 2000 字符处截断。块 A 的完整文本按已安装的 DSH `0.3.0-rc.4` 源码补齐：`dsh-ptc-runtime-node/src/execution.ts` 的 `scopedReplMode`，以及 `dsh-tool-registry-ptc/src/ptc.ts:129` 与 `ptc.ts:890-891`。截断点之前的内容与 baseline.md 逐字一致。
 - 块 B 依据 baseline.md §2.2，即 Windows、`systemInput=true` 的版本。`useSystemInput` 相关的行只在 `cua.getCapabilities()` 报告 `systemInput: true` 时成立；该设置为关闭时，原文本身也不含这些行（baseline.md §2.3）。
-- 块 B 的安静间隔数值（1000/4000 ms、500/1000 ms）与末尾的默认值（`maxElements=2000`、`maxDepth=25`、`holdMs` 5000 ms）来自 provider 配置，配置变化时需要同步修改（baseline.md §2.3）。
+- 块 B 的安静间隔数值来自 provider 配置，配置变化时需要同步修改（baseline.md §2.3）。`activate` 的 1000/4000 ms 是默认值。`useSystemInput` 的安静时长在 profile `web` 的 `cordis.patch.yml` 里通过 `inputGap.useSystemInput.quietForMs` 配置为 1 ms，所以正文写 1 ms；原文记录的默认值是 500 ms。该配置的最小值是 1，不能设为 0。末尾的默认值（`maxElements=2000`、`maxDepth=25`、`holdMs` 5000 ms）也来自 provider 配置。
+- 块 B 新增了三条原文没有写到的事实，依据是 [field-test.md](field-test.md) 在 Windows 上对 Edge、Chrome 和 Windows Terminal 的实测：`setValue` 和 `performAction` 会把目标窗口带到前台；`typeText` 把文字送进目标窗口的输入焦点处，不改变前台窗口；`scroll` 需要目标窗口在前台。前两条同时写在 “What an action does to the desktop” 和对应方法的条目里，第三条写在 `scroll` 的条目里。
+- 块 B 有两处数值与 baseline.md 不同：安静间隔里 `typeText()`、`paste()`、`scroll()` 和 `useSystemInput: true` 的安静时长，原文是 500 ms，这里写 1 ms。原因是当前配置把这个值设成了 1，依据见 [field-test.md](field-test.md) 第 2.3 节。恢复默认配置时，这两处要改回 500 ms。
+- 原文 “What an action does to the desktop” 说可访问性树操作在后台运行、不取焦点。这与 `setValue` 和 `performAction` 的实测结果不一致。按 [docs/method.md](../../docs/method.md) 的规定，原文的事实保留，在其后用一句话写明例外。
 
 ## 6. 大小对照
 
@@ -229,8 +232,8 @@ baseline.md §3.2 的目录摘要和 §3.4 的正文全部删除。正文本身�
 | 内容 | 原记录 | 重写后 |
 |---|---:|---:|
 | `cua_run_code` 工具描述 | 3576 | 3440 |
-| 系统提示词段 `computer-use:dsh-cua` | 17701 | 17184 |
+| 系统提示词段 `computer-use:dsh-cua` | 17701 | 17783 |
 | Skill 目录摘要与正文 | 332 + 18076 | 已删除 |
-| 合计 | 39685 | 20624 |
+| 合计 | 39685 | 21224 |
 
-合计减少约 48%。系统提示词段本身只小了约 3%：删掉的流程与约束，和并入的使用事实（动作副作用、错误码含义、运行时提醒的含义）体量相当；减少主要来自整体删除的 Skill。
+合计减少约 46%。系统提示词段比原文多出约 82 个字符：删掉的流程与约束，少于并入和新增的使用事实（动作副作用、错误码含义、运行时提醒的含义，以及第 5 节列出的三条实测事实）；减少主要来自整体删除的 Skill。

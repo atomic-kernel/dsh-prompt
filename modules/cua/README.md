@@ -17,6 +17,7 @@
 | [apply/patch.json](apply/patch.json) | 写入清单：用块 B 覆盖 `dsh-cua` 的 `formatGuidance` |
 | `apply/*.anchor.txt`、`apply/*.replacement.txt` | 被替换的原始代码与替换后的代码 |
 | `apply/backups/` | 写入时保存的原文件，`revert` 用它恢复 |
+| [field-test.md](field-test.md) | 实测记录：各操作能否后台静默执行，会抢前台或需要前台的操作，复现方法 |
 
 ## 写入 DSH 的内容
 
@@ -54,3 +55,15 @@
 3. 新会话的 skill 目录里没有 `computer-use`。
 
 验证通过后，把本页顶部的状态改为“已验证”，并在写入记录里补一行。
+
+## 原文没有写到的事实
+
+2026-12-22 的实测（见 [field-test.md](field-test.md)）得出三条原文没有写到的事实，已按 [docs/method.md](../../docs/method.md) “原文没有写到的事实”写入块 B：
+
+- `setValue` 和 `performAction` 会把目标窗口带到前台
+- `typeText` 把文字送进目标窗口的输入焦点处，不改变前台窗口
+- `scroll` 需要目标窗口在前台
+
+原文 “What an action does to the desktop” 说可访问性树操作在后台运行、不取焦点，与 `setValue` 和 `performAction` 的实测结果不一致。处理方式是保留原文，在其后用一句话写明例外。
+
+块 B 改动后还没有运行 `apply`，已写入 DSH 的文本仍是改动前的版本。
