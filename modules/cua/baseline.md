@@ -1,5 +1,7 @@
 # 自动电脑操作（Computer Use / CUA）AI 提示词整理
 
+> 本文件是 cua 模块的原文档案。重写稿见 [rewrite.md](rewrite.md)，写入情况见 [README.md](README.md)。
+
 > 版本基线：DSH `0.3.0-rc.4`。源码来源：[deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)，下文源码路径均为该 GitHub 仓库内的相对路径。
 >
 > 记录环境：Windows，原生 provider 为 `@deepseek-ai/dsh-cua-windows`，Agent 使用 program 模式，顶层 CUA 工具只有 `cua_run_code`；运行时允许显式请求系统键鼠，即 guidance 的 `systemInput = true` 版本。

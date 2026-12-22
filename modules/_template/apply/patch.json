@@ -1,0 +1,15 @@
+{
+  "module": "{{module}}",
+  "dshVersion": "0.3.0-rc.4",
+  "description": "说明用重写稿的哪个代码块、覆盖什么。",
+  "text": { "file": "../rewrite.md", "block": 1 },
+  "targets": [
+    {
+      "id": "lib",
+      "file": "node_modules/@deepseek-ai/<包名>/lib/<文件>.js",
+      "anchor": "example.lib.anchor.txt",
+      "replacement": "example.lib.replacement.txt",
+      "syntaxCheck": true
+    }
+  ]
+}

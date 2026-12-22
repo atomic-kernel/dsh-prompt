@@ -1,0 +1,22 @@
+{
+  "module": "cua",
+  "dshVersion": "0.3.0-rc.4",
+  "description": "用 rewrite.md 的块 B（只含使用方法的 Windows 指导文案）替换 formatGuidance 的输出。块 A（工具描述）属于共享 PTC 代码，不在这里写入；关闭 skill 走 profile 配置。两者见 modules/cua/README.md。",
+  "text": { "file": "../rewrite.md", "block": 2 },
+  "targets": [
+    {
+      "id": "lib",
+      "file": "node_modules/@deepseek-ai/dsh-cua/lib/index.js",
+      "anchor": "cua-guidance.lib.anchor.txt",
+      "replacement": "cua-guidance.lib.replacement.txt",
+      "syntaxCheck": true
+    },
+    {
+      "id": "src",
+      "file": "node_modules/@deepseek-ai/dsh-cua/src/index.ts",
+      "anchor": "cua-guidance.src.anchor.txt",
+      "replacement": "cua-guidance.src.replacement.txt",
+      "syntaxCheck": false
+    }
+  ]
+}

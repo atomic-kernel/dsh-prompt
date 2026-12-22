@@ -1,0 +1,5 @@
+  const formatGuidance = (text: string): string => {
+    const inputGuidance = heldInputs ? withHeldInputGuidance(text) : text
+    const instructions = systemInput ? withSystemInputGuidance(inputGuidance) : inputGuidance
+    return `${instructions}\n\nAccessibility tree defaults: maxElements=${config.maxElements}, maxDepth=${config.maxDepth}.\n\nMaximum click holdMs: ${config.maxClickHoldMs} ms.`
+  }

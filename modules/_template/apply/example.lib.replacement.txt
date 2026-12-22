@@ -1,0 +1,2 @@
+// dsh-prompt-rewrite: {{module}}/<写入点名> (dsh 0.3.0-rc.4) — usage-only rewrite from modules/{{module}}/rewrite.md; original kept in modules/{{module}}/apply/backups
+const REWRITTEN_PROMPT_TEXT = {{TEXT}};
